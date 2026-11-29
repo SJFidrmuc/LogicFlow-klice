@@ -1,0 +1,24 @@
+# Kontrola repozitáře: žádné soukromé klíče, hesla ani tokeny a jméno autora s titulem.
+# Až přibude kód v Rustu, doplní se sem formát, clippy a testy (jako v LogicFlow).
+#
+# [en] Repository check: no private keys, passwords or tokens, and the author's name
+# with the title. Formatting, clippy and tests will be added here with the Rust code.
+name: Kontrola
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrola:
+    name: Tajemství a jméno autora
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Kontrola repozitáře
+        run: python3 scripts/kontrola.py

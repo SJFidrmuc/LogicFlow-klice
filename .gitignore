@@ -1,0 +1,22 @@
+# Sestavení / Build
+/target/
+
+# ⚠ TAJNÉ – nikdy do repozitáře / SECRET – never commit
+# Soukromé klíče (kořenový klíč patří jen na USB disk autora) / private keys
+*.lfkoren
+*.lfklic
+*.key
+*.sec
+*.minisign
+# Trezor s tokeny GitHubu a Apps Scriptu, hesla / token vault, passwords
+*.lftrezor
+.env
+.env.*
+# Nastavení clasp (Apps Script) s přihlášením / clasp login settings
+.clasprc.json
+
+# Editory a systém / editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
