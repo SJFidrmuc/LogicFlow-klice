@@ -1,0 +1,22 @@
+# Changelog – LogicFlow Keys
+
+All notable changes to the program. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/). Czech: [CHANGELOG.md](CHANGELOG.md).
+
+## [Unreleased]
+
+### Added
+- Repository skeleton: README, MIT license, program structure (`docs/struktura.md`), protection against committing private keys and tokens (`.gitignore`, the `scripts/kontrola.py` check in CI).
+
+## Roadmap
+
+Approximate – follows LogicFlow versions. The detailed plan is kept by the project author.
+
+### 0.1 (with LogicFlow 0.5)
+- Graphical interface with the LogicFlow look, command line for scripts and CI.
+- **Root and release:** creating the root and backup keys (offline, encrypted with a password), checking against `klice/koren.pub` on GitHub, certificates of the release key and the circuit library key, manual signing and verification of a file.
+- **Revocation:** list of revoked keys signed by the root key, written to GitHub.
+- Operation **log**; tokens encrypted with a password.
+
+### 0.2 (with LogicFlow 0.6)
+- **Teacher requests** from the Google spreadsheet (Apps Script in `apps-script/`), checking a request and the **Issue certificate** window (signing, upload to GitHub, spreadsheet update, e-mail to the teacher).
+- **Certificates:** valid, expiring soon and revoked ones, renewal.
