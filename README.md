@@ -44,6 +44,11 @@ Stejné operace půjdou spustit i z příkazové řádky (pro skripty a CI). Str
 - Kořenový klíč je jen na USB disku autora, zašifrovaný heslem. Program ho načte jen na dobu podpisu a hned ho vymaže z paměti.
 - Bezpečnost nestojí na utajení kódu, ale na klíčích. Proto je repozitář veřejný: kdokoli si může ověřit, jak se certifikáty vydávají.
 - Upravená nebo odvozená verze LogicFlow (licence MIT to dovoluje) musí používat **vlastní kořenový klíč** a nesmí se vydávat za oficiální LogicFlow.
+- **Jak vznikají kořenové klíče** a jak se s nimi zachází, popisuje veřejně [docs/postup-korenove-klice.md](docs/postup-korenove-klice.md). Otisk kořenového klíče se zveřejní v repozitáři LogicFlow, v nápovědě a na webu [www.logicflow-sim.cz](https://www.logicflow-sim.cz).
+
+## Sestavení
+
+Stejně jako LogicFlow: CI na každé větvi (formát, clippy, komentáře cs/en, testy na Windows x64 a ARM64, macOS ARM a Intel, Linuxu a Raspberry Pi), vydání s tagem `vX.Y.Z` s balíčky pro všechny platformy a **atestací GitHubu** a průběžné sestavení z `main`. Před prvním použitím s kořenovým klíčem ověřte balíček: `gh attestation verify <balíček> --repo SJFidrmuc/LogicFlow-klice`.
 
 ## Související repozitáře
 
@@ -63,6 +68,6 @@ MIT, © 2026 Mgr. Stanislav Jan Fidrmuc. Viz [LICENSE](LICENSE).
 
 Signatures are Ed25519 in the Minisign format. The root key is kept offline on the author's USB drive; public parts and the revocation list live in the `klice/` folder of the main LogicFlow repository. Teacher requests arrive via Google Apps Script and a spreadsheet. The program has a graphical interface with the same look as LogicFlow, plus a command line for scripts and CI.
 
-No private keys, passwords or tokens are ever committed (enforced by `.gitignore` and the CI check). Security relies on the keys, not on secrecy of the code. Derived versions of LogicFlow must use their own root key.
+No private keys, passwords or tokens are ever committed (enforced by `.gitignore` and the CI check). Security relies on the keys, not on secrecy of the code. Derived versions of LogicFlow must use their own root key. How the root keys are created is documented publicly in [docs/postup-korenove-klice.en.md](docs/postup-korenove-klice.en.md); the root key fingerprint is published in the LogicFlow repository, the help and on www.logicflow-sim.cz. Builds work as in LogicFlow: CI on six platforms, tagged releases with GitHub attestations, and continuous builds from `main`.
 
 Status: in preparation (repository skeleton, 29 November 2026). License: MIT.
