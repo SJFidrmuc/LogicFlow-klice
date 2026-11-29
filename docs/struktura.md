@@ -32,6 +32,12 @@ Sdílené knihovny se berou z repozitáře LogicFlow přes git s **pevnou verzí
 - V horní liště indikátory **Tabulka ●**, **GitHub ●** a stav kořenového klíče („Kořen nenačten“ / „Kořen načten“ jen během podpisu).
 - Pracovní plochy **Žádosti · Certifikáty · Odvolání · Kořen a vydání · Deník**, okno **Vydat certifikát**.
 
+## Sestavení
+
+Stejné jako v LogicFlow (rozhodnuto 29. 11. 2026): workflow **CI** na každé větvi (formát, clippy, kontrola komentářů cs/en, testy na 6 platformách – Windows x64 a ARM64, macOS ARM64 a x64, Linux x64, Raspberry Pi), workflow **Vydání** s tagem `vX.Y.Z` (kontrola verze proti CHANGELOG, balíčky pro všechny platformy, **atestace GitHubu** `actions/attest-build-provenance`, poznámky z CHANGELOG) a **průběžné sestavení** z `main`. Atestace je tu zvlášť důležitá: program pracuje s kořenovým klíčem, takže se před použitím ověřuje, že balíček vznikl v CI z tohoto repozitáře. Kontrola tajemství (`scripts/kontrola.py`) zůstává.
+
+Postup vytvoření kořenových klíčů: [postup-korenove-klice.md](postup-korenove-klice.md).
+
 ## Pořadí práce
 
 - **LogicFlow 0.5 (P1):** v repozitáři LogicFlow přesun motivů do `logicflow-vzhled` a knihovna `logicflow-podpis`; tady kostra programu, připojení ke GitHubu, Kořen a vydání, Odvolání, Deník, příkazová řádka; pak v LogicFlow workflow Vydání, ověřování a značka „✓ LogicFlow“.

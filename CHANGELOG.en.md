@@ -6,6 +6,7 @@ All notable changes to the program. Format based on [Keep a Changelog](https://k
 
 ### Added
 - Repository skeleton: README, MIT license, program structure (`docs/struktura.md`), protection against committing private keys and tokens (`.gitignore`, the `scripts/kontrola.py` check in CI).
+- Public procedure for creating the root keys (`docs/postup-korenove-klice.en.md`, Czech `.md`): keys, principles, checklist, creation record, handling loss and compromise, how anyone can verify the fingerprint (also on the website).
 
 ## Roadmap
 
@@ -13,6 +14,7 @@ Approximate – follows LogicFlow versions. The detailed plan is kept by the pro
 
 ### 0.1 (with LogicFlow 0.5)
 - Graphical interface with the LogicFlow look, command line for scripts and CI.
+- **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with packages for all platforms and GitHub attestations, continuous builds from `main`.
 - **Root and release:** creating the root and backup keys (offline, encrypted with a password), checking against `klice/koren.pub` on GitHub, certificates of the release key and the circuit library key, manual signing and verification of a file.
 - **Revocation:** list of revoked keys signed by the root key, written to GitHub.
 - Operation **log**; tokens encrypted with a password.
