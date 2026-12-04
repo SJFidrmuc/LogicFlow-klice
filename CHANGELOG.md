@@ -4,6 +4,9 @@ Všechny podstatné změny programu. Formát podle [Keep a Changelog](https://ke
 
 ## [Nevydáno]
 
+### Změněno
+- Otisk klíče má 100 bitů (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) místo 40 bitů, aby nešel podvrhnout hrubou silou; postup vytvoření kořenových klíčů a popis struktury upraveny. Odvolání klíče platí od data `neplatne_od` (podpisy před ním zůstávají platné), při úniku se nastaví na nejdřívější možný den úniku.
+
 ### Přidáno
 - Základ repozitáře: README, licence MIT, popis struktury programu (`docs/struktura.md`), ochrana proti nahrání soukromých klíčů a tokenů (`.gitignore`, kontrola `scripts/kontrola.py` v CI).
 - Veřejný postup vytvoření kořenových klíčů (`docs/postup-korenove-klice.md`, anglicky `.en.md`): přehled klíčů, zásady, kontrolní seznam, záznam o vytvoření, řešení ztráty a prozrazení, jak si otisk ověří kdokoli (i na webu).

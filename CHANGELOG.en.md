@@ -4,6 +4,9 @@ All notable changes to the program. Format based on [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+- The key fingerprint has 100 bits (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) instead of 40 so that it cannot be forged by brute force; the root key procedure and the structure description are updated. A key revocation applies from the date `neplatne_od` (signatures before it stay valid); after a leak it is set to the earliest possible day of the leak.
+
 ### Added
 - Repository skeleton: README, MIT license, program structure (`docs/struktura.md`), protection against committing private keys and tokens (`.gitignore`, the `scripts/kontrola.py` check in CI).
 - Public procedure for creating the root keys (`docs/postup-korenove-klice.en.md`, Czech `.md`): keys, principles, checklist, creation record, handling loss and compromise, how anyone can verify the fingerprint (also on the website).

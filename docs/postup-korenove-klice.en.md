@@ -45,7 +45,7 @@ Signatures are Ed25519 in the [Minisign](https://jedisct1.github.io/minisign/) f
 4. Run LogicFlow Keys → **Root and release → Create root…**
 5. Enter password 1 for the **root key** (twice), location USB drive A.
 6. Enter password 2 for the **backup root key** (twice), location USB drive B.
-7. Write down the **fingerprints** (`LF-XXXX-XXXX`) shown by the program.
+7. Write down the **fingerprints** (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) shown by the program.
 
 **C. Paper backup (offline)**
 8. Print the (password-encrypted) private part of each key as text and a QR code, each in a separate envelope marked only "A" / "B" and the date.
@@ -87,7 +87,7 @@ After the keys are created, a record with public data only is added to `docs/zaz
 | --- | --- |
 | **Root key lost** or password 1 forgotten | The backup root key (built into LogicFlow) takes over; create a new pair with this procedure and replace it in the next LogicFlow version. |
 | **Root key compromised** | Revoke it with the backup root key, re-certify the release and circuit library keys, publish a record; replace the pair in the next LogicFlow version. |
-| **Release or circuit library key leaked** | Revoke it with the root key, create and certify a new one, replace the GitHub Secrets; LogicFlow does not need to change. |
+| **Release or circuit library key leaked** | Revoke it with the root key with `neplatne_od` = the earliest possible day of the leak (signatures before it stay valid, later ones do not), create and certify a new one, replace the GitHub Secrets; LogicFlow does not need to change. |
 | **USB drive damaged** | Restore the key from the paper backup onto a new drive (offline) and check the fingerprint with a test. |
 
 ## 8. How anyone can verify it
