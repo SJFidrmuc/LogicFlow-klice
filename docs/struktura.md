@@ -6,7 +6,7 @@ Podle návrhu z 29. 11. 2026 (dokument projektu „Podepisování v LogicFlow“
 
 | Část | Repozitář | Používá |
 | --- | --- | --- |
-| `logicflow-podpis` – formáty certifikátu `.lfcert`, žádosti a `odvolane.json`, kanonický JSON pro podpis v `.lflib`, ověření (`minisign-verify`), otisk klíče `LF-XXXX-XXXX`; podepisování (`minisign`) jen za volbou `podepisovani` | [LogicFlow](https://github.com/SJFidrmuc/LogicFlow) | LogicFlow (ověřování, i ve WebAssembly), edice Škola (podepisování učitelů), tento program |
+| `logicflow-podpis` – formáty certifikátu `.lfcert`, žádosti a `odvolane.json`, kanonický JSON pro podpis v `.lflib`, ověření (`minisign-verify`), otisk klíče `LF-XXXX-XXXX-XXXX-XXXX-XXXX` (100 bitů); podepisování (`minisign`) jen za volbou `podepisovani` | [LogicFlow](https://github.com/SJFidrmuc/LogicFlow) | LogicFlow (ověřování, i ve WebAssembly), edice Škola (podepisování učitelů), tento program |
 | `logicflow-vzhled` – motivy a palety (z `theme.rs` LogicFlow), písma, společné prvky rozhraní | [LogicFlow](https://github.com/SJFidrmuc/LogicFlow) | LogicFlow, tento program |
 | program `logicflow-klice` – grafické rozhraní egui + příkazová řádka | **tento repozitář** | jen autor |
 | Apps Script pro žádosti učitelů | **tento repozitář**, složka `apps-script/` | Google tabulka „LogicFlow PKI – žádosti a certifikáty“ |

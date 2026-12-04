@@ -47,7 +47,7 @@ Podpisy jsou Ed25519 ve formátu [Minisign](https://jedisct1.github.io/minisign/
 4. Spustit LogicFlow Klíče → **Kořen a vydání → Vytvořit kořen…**
 5. Zadat heslo 1 pro **kořenový klíč** (2×) a jako umístění zvolit USB disk A.
 6. Zadat heslo 2 pro **záložní kořenový klíč** (2×) a jako umístění zvolit USB disk B.
-7. Program ukáže **otisky** obou klíčů (`LF-XXXX-XXXX`). Zapsat je do záznamu.
+7. Program ukáže **otisky** obou klíčů (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`). Zapsat je do záznamu.
 
 **C. Papírová záloha (offline)**
 8. Vytisknout soukromou část každého klíče (krátký text a QR kód, je zašifrovaná heslem). Každý klíč do jiné obálky, označit jen „A“ / „B“ a datem.
@@ -89,8 +89,8 @@ Datum:                    RRRR-MM-DD
 Provedl:                  Mgr. Stanislav Jan Fidrmuc
 Program:                  LogicFlow Klíče X.Y.Z, commit …, atestace ověřena: ano
 Počítač:                  offline (live USB / Raspberry Pi / jiný – bez sítě)
-Otisk kořenového klíče:   LF-XXXX-XXXX
-Otisk záložního klíče:    LF-XXXX-XXXX
+Otisk kořenového klíče:   LF-XXXX-XXXX-XXXX-XXXX-XXXX
+Otisk záložního klíče:    LF-XXXX-XXXX-XXXX-XXXX-XXXX
 Zkouška podpisu a ověření: provedena (program i minisign -V)
 Uložení:                  dva oddělené USB disky a papírové zálohy na dvou místech,
                           hesla odděleně (místa se nezveřejňují)
@@ -105,7 +105,7 @@ Stejně se zveřejní i certifikace klíče vydání a klíče knihovny obvodů 
 | --- | --- |
 | **Ztráta kořenového klíče** (disk A i obálka A) nebo zapomenuté heslo 1 | Úlohu převezme záložní kořenový klíč, který je zabudovaný v LogicFlow. Vytvořit novou dvojici kořenových klíčů podle tohoto postupu a vyměnit je v další verzi LogicFlow. |
 | **Prozrazení kořenového klíče** (podezření, že ho má někdo jiný) | Záložním kořenovým klíčem ho odvolat (seznam odvolaných klíčů), znovu certifikovat klíč vydání a klíč knihovny obvodů, zveřejnit záznam. Novou dvojici vyměnit v další verzi LogicFlow. |
-| **Únik klíče vydání nebo klíče knihovny obvodů** | Kořenovým klíčem ho odvolat, vytvořit a certifikovat nový, vyměnit GitHub Secrets. LogicFlow se měnit nemusí. |
+| **Únik klíče vydání nebo klíče knihovny obvodů** | Kořenovým klíčem ho odvolat s datem `neplatne_od` = nejdřívější možný den úniku (podpisy před ním zůstanou platné, pozdější ne), vytvořit a certifikovat nový, vyměnit GitHub Secrets. LogicFlow se měnit nemusí. |
 | **Poškozený USB disk** | Obnovit klíč z papírové zálohy na nový disk (offline), zkouškou ověřit otisk. |
 
 ## 8. Jak si to kdokoli ověří
