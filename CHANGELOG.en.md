@@ -8,6 +8,7 @@ All notable changes to the program. Format based on [Keep a Changelog](https://k
 - The key fingerprint has 100 bits (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) instead of 40 so that it cannot be forged by brute force; the root key procedure and the structure description are updated. A key revocation applies from the date `neplatne_od` (signatures before it stay valid); after a leak it is set to the earliest possible day of the leak.
 
 ### Added
+- Graphical interface (step K2) in the LogicFlow look (`logicflow-vzhled`, egui): the Root and release, Revocation and Journal workspaces, dark / light / system theme, Czech and English. Operations run in a thread, passwords go into masked fields and are wiped after use. Without arguments the window opens, with arguments the command line runs; both use shared operations (`src/operace.rs`).
 - Program skeleton and the command line (step K1): commands `koren vytvorit`, `koren otisk`, `klic vytvorit`, `certifikovat`, `odvolat`, `podepsat`, `overit`, `denik overit`; work with the `klice/` folder of a LogicFlow clone; signing and trust sit behind the `Podepisovac` and `ZdrojDuvery` interfaces (preparation for other key kinds); private root keys are never stored in the repository.
 - A signed operations journal in the PREMIS 3.0 format (XML, UUID v7): one records file and one signatures file per year, every record with a SHA-256 digest and a link to the previous record, checked with the `denik overit` command (`docs/denik.en.md`).
 - CI as in LogicFlow: formatting, clippy, the cs/en comment check, tests on 5 platforms and on Raspberry Pi (debian:trixie).
@@ -19,7 +20,7 @@ All notable changes to the program. Format based on [Keep a Changelog](https://k
 Approximate – follows LogicFlow versions. The detailed plan is kept by the project author.
 
 ### 0.1 (with LogicFlow 0.5)
-- Graphical interface with the LogicFlow look, command line for scripts and CI.
+- Remaining: the Requests and Certificates workspaces (0.2), file picking through a dialog.
 - **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with packages for all platforms and GitHub attestations, continuous builds from `main`.
 - **Root and release:** creating the root and backup keys (offline, encrypted with a password), checking against `klice/koren.pub` on GitHub, certificates of the release key and the circuit library key, manual signing and verification of a file.
 - **Revocation:** list of revoked keys signed by the root key, written to GitHub.
