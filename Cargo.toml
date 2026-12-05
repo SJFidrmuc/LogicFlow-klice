@@ -34,6 +34,15 @@ rpassword = "7"
 dirs = "6"
 uuid = { version = "1", features = ["v7"] }
 quick-xml = "0.38"
+# Trezor tokenů: heslo → klíč (scrypt) a šifrování s ověřením (ChaCha20-Poly1305).
+# [en] The token vault: password → key (scrypt) and authenticated encryption
+# (ChaCha20-Poly1305).
+scrypt = "0.11"
+chacha20poly1305 = "0.10"
+base64 = "0.22"
+# Dotazy na GitHub API.
+# [en] Requests to the GitHub API.
+ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
 tempfile = "3"

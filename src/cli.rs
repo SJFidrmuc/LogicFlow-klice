@@ -22,8 +22,9 @@ use crate::chyba::Chyba;
 use crate::denik::Denik;
 use crate::heslo::ZdrojHesla;
 use crate::jazyk::Jazyk;
-use crate::operace::{self, Kontext, Vystup};
+use crate::operace::{self, Kontext, NastaveniGithubu, Vystup};
 use crate::slozka::Slozka;
+use crate::trezor;
 
 #[derive(Parser)]
 #[command(
@@ -53,6 +54,21 @@ struct Cli {
     /// of asking.
     #[arg(long, global = true, value_name = "NAZEV")]
     heslo_z_prostredi: Option<String>,
+    /// Repozitář na GitHubu, kam se zapisuje složka `klice/` (`vlastnik/nazev`).
+    ///
+    /// [en] The repository on GitHub that the `klice/` folder is written to (`owner/name`).
+    #[arg(long, global = true, default_value = "SJFidrmuc/LogicFlow")]
+    github_repo: String,
+    /// Větev repozitáře na GitHubu.
+    ///
+    /// [en] The branch of the repository on GitHub.
+    #[arg(long, global = true, default_value = "main")]
+    vetev: String,
+    /// Soubor trezoru tokenů (výchozí v nastavení uživatele).
+    ///
+    /// [en] The token vault file (by default in the user's settings).
+    #[arg(long, global = true)]
+    trezor: Option<PathBuf>,
     #[command(subcommand)]
     prikaz: Prikaz,
 }
@@ -184,6 +200,43 @@ enum Prikaz {
     /// [en] The journal.
     #[command(subcommand)]
     Denik(DenikPrikaz),
+    /// Složka `klice/` na GitHubu.
+    ///
+    /// [en] The `klice/` folder on GitHub.
+    #[command(subcommand)]
+    Github(GithubPrikaz),
+    /// Trezor tokenů.
+    ///
+    /// [en] The token vault.
+    #[command(subcommand)]
+    Trezor(TrezorPrikaz),
+}
+
+#[derive(Subcommand)]
+enum GithubPrikaz {
+    /// Porovná kořenové klíče ve `klice/` s těmi na GitHubu.
+    ///
+    /// [en] Compares the root keys in `klice/` with those on GitHub.
+    Kontrola,
+    /// Nahraje změněné soubory ze `klice/` na GitHub a s nimi otisk posledního záznamu deníku.
+    ///
+    /// [en] Uploads changed files from `klice/` to GitHub together with the digest of the
+    /// journal's last record.
+    Nahrat,
+}
+
+#[derive(Subcommand)]
+enum TrezorPrikaz {
+    /// Uloží token do trezoru (trezor se vytvoří, když chybí).
+    ///
+    /// [en] Stores a token in the vault (the vault is created if missing).
+    UlozitToken {
+        /// Název tokenu (pro GitHub `github`).
+        ///
+        /// [en] The token name (`github` for GitHub).
+        #[arg(long, default_value = "github")]
+        nazev: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -229,7 +282,14 @@ enum DenikPrikaz {
     /// Zkontroluje deník: tvar, otisky, řetěz a podpisy.
     ///
     /// [en] Checks the journal: the shape, digests, the chain and signatures.
-    Overit,
+    Overit {
+        /// Ověřit i proti otisku posledního záznamu uloženému na GitHubu (pozná uříznutí).
+        ///
+        /// [en] Also verify against the digest of the last record stored on GitHub (detects
+        /// truncation).
+        #[arg(long)]
+        github: bool,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -286,6 +346,11 @@ where
                 .heslo_z_prostredi
                 .clone()
                 .map_or(ZdrojHesla::Dotaz, ZdrojHesla::Prostredi),
+            github: NastaveniGithubu {
+                repo: cli.github_repo.clone(),
+                vetev: cli.vetev.clone(),
+                trezor: cli.trezor.clone().unwrap_or_else(trezor::vychozi_cesta),
+            },
         };
         provest(&k, cli.prikaz)
     })();
@@ -368,7 +433,19 @@ fn provest(k: &Kontext, prikaz: Prikaz) -> Result<(bool, Vystup), Chyba> {
             certifikat,
             role.into_iter().map(Role::from).collect(),
         ),
-        Prikaz::Denik(DenikPrikaz::Overit) => operace::denik_overit(k, &mut v),
+        Prikaz::Denik(DenikPrikaz::Overit { github }) => {
+            let ok = operace::denik_overit(k, &mut v)?;
+            Ok(if github {
+                operace::denik_overit_github(k, &mut v)? && ok
+            } else {
+                ok
+            })
+        }
+        Prikaz::Github(GithubPrikaz::Kontrola) => operace::github_kontrola(k, &mut v),
+        Prikaz::Github(GithubPrikaz::Nahrat) => operace::github_nahrat(k, &mut v),
+        Prikaz::Trezor(TrezorPrikaz::UlozitToken { nazev }) => {
+            operace::trezor_ulozit_token(k, &mut v, &nazev)
+        }
     }?;
     Ok((ok, v))
 }

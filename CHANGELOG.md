@@ -8,6 +8,10 @@ Všechny podstatné změny programu. Formát podle [Keep a Changelog](https://ke
 - Otisk klíče má 100 bitů (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) místo 40 bitů, aby nešel podvrhnout hrubou silou; postup vytvoření kořenových klíčů a popis struktury upraveny. Odvolání klíče platí od data `neplatne_od` (podpisy před ním zůstávají platné), při úniku se nastaví na nejdřívější možný den úniku.
 
 ### Přidáno
+- Připojení ke GitHubu (krok K3): příkazy `github kontrola` (shoda kořenových klíčů se `klice/` na GitHubu), `github nahrat` (nahraje změněné soubory ze `klice/`, kořenový klíč, který se na GitHubu liší, nikdy nepřepíše) a `trezor ulozit-token`; plocha GitHub v okně.
+- Trezor tokenů zašifrovaný heslem (scrypt + ChaCha20-Poly1305, `*.lftrezor` mimo repozitář). Token se nikam nevypisuje a po použití se vymaže z paměti.
+- Otisk posledního záznamu deníku se ukládá na GitHub (`klice/denik-otisk.json`); `denik overit --github` pozná uříznutí konce deníku.
+- Workflow **Vydání**: balíčky pro všechny platformy včetně Raspberry Pi, **atestace GitHubu** ke každému balíčku i k `SHA256SUMS` (ověření `gh attestation verify`).
 - Grafické rozhraní (krok K2) ve vzhledu LogicFlow (`logicflow-vzhled`, egui): plochy Kořen a vydání, Odvolání a Deník, motiv tmavý / světlý / podle systému, čeština a angličtina. Operace běží ve vlákně, hesla se zadávají do skrytých polí a po použití se vymažou. Bez argumentů se otevře okno, s argumenty běží příkazová řádka; obě používají společné operace (`src/operace.rs`).
 - Kostra programu a příkazová řádka (krok K1): příkazy `koren vytvorit`, `koren otisk`, `klic vytvorit`, `certifikovat`, `odvolat`, `podepsat`, `overit`, `denik overit`; práce se složkou `klice/` klonu LogicFlow; podepisování a důvěra za rozhraními `Podepisovac` a `ZdrojDuvery` (příprava na jiné druhy klíčů); soukromé kořenové klíče se nikdy neukládají do repozitáře.
 - Podepsaný deník operací ve formátu PREMIS 3.0 (XML, UUID v7): jeden soubor záznamů a jeden soubor podpisů na rok, každý záznam s otiskem SHA-256 a odkazem na předchozí záznam, kontrola příkazem `denik overit` (`docs/denik.md`).

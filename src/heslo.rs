@@ -28,10 +28,11 @@ pub enum ZdrojHesla {
     ///
     /// [en] A fixed value (tests).
     Dane(String),
-    /// Dvě zadaná hesla z okna: první pro klíč bez přípony, druhé pro záložní (`_ZALOZNI`).
+    /// Dvě zadaná hesla z okna: první pro hlavní klíč nebo trezor (bez přípony, `_TREZOR`),
+    /// druhé pro záložní klíč nebo token (`_ZALOZNI`, `_TOKEN`).
     ///
-    /// [en] Two passwords given in the window: the first for a key without a suffix, the
-    /// second for the backup one (`_ZALOZNI`).
+    /// [en] Two passwords given in the window: the first for the main key or the vault (no
+    /// suffix, `_TREZOR`), the second for the backup key or the token (`_ZALOZNI`, `_TOKEN`).
     Zadana {
         /// Heslo hlavního (prvního) klíče.
         ///
@@ -100,9 +101,14 @@ impl ZdrojHesla {
                 })?)
             }
             Self::Dane(h) => Zeroizing::new(format!("{h}{pripona}")),
-            Self::Zadana { prvni, druhe } => {
-                Zeroizing::new(if pripona.is_empty() { prvni } else { druhe }.to_string())
-            }
+            Self::Zadana { prvni, druhe } => Zeroizing::new(
+                if pripona.is_empty() || pripona == "_TREZOR" {
+                    prvni
+                } else {
+                    druhe
+                }
+                .to_string(),
+            ),
         };
         if heslo.is_empty() {
             return Err(Chyba::Heslo(

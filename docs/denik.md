@@ -24,11 +24,11 @@ Podpis je v souboru s podpisy, ne v záznamu. Podepisuje se zpráva `LF-denik-1`
 
 ## Druhy událostí
 
-`lf:koren-vytvoren`, `lf:klic-vytvoren`, `lf:certifikat-vydan`, `lf:odvolani-vydano`, `lf:podpis-vytvoren` a `digital signature validation` (ze slovníku Library of Congress) pro ověření podpisu.
+`lf:koren-vytvoren`, `lf:klic-vytvoren`, `lf:certifikat-vydan`, `lf:odvolani-vydano`, `lf:podpis-vytvoren`, `lf:token-ulozen`, `lf:github-nahrano` a `digital signature validation` (ze slovníku Library of Congress) pro ověření podpisu.
 
 ## Co kontrola pozná
 
-`logicflow-klice denik overit` ověří tvar souborů, otisk každého záznamu, řetěz mezi záznamy a všechny podpisy. Pozná změněný bajt, vynechaný nebo přehozený záznam a podpis, který k záznamu nepatří. **Nepozná** uříznutí konce souboru (poslední záznamy by zmizely i s podpisy): na to bude sloužit otisk posledního záznamu uložený mimo počítač (krok K3).
+`logicflow-klice denik overit` ověří tvar souborů, otisk každého záznamu, řetěz mezi záznamy a všechny podpisy. Pozná změněný bajt, vynechaný nebo přehozený záznam a podpis, který k záznamu nepatří. **Nepozná** uříznutí konce souboru (poslední záznamy by zmizely i s podpisy). Na to slouží otisk posledního záznamu uložený na GitHubu (`klice/denik-otisk.json`, nahrává ho `github nahrat`): `denik overit --github` ověří, že deník záznam s tímto otiskem obsahuje. Chrání jen do posledního nahrání; později uříznuté záznamy se pozná až po dalším nahrání.
 
 ## Co se nezapisuje
 

@@ -14,10 +14,12 @@ use crate::cas::{dnes, unix_ted};
 use crate::chyba::Chyba;
 use crate::denik::{Denik, NovyZaznam, Vysledek};
 use crate::duvera::{VlastniDuvera, ZdrojDuvery};
+use crate::github::{Github, Sit};
 use crate::heslo::ZdrojHesla;
 use crate::jazyk::Jazyk;
 use crate::podepisovac::{Podepisovac, SouborovyKlic};
 use crate::slozka::{KOREN, KOREN_ZALOZNI, Slozka, zapsat_bezpecne};
+use crate::trezor::{self, Trezor};
 use crate::vydani::{ZadostOCertifikat, vydat_certifikat, vydat_odvolane};
 
 /// Přípona souboru kořenového klíče.
@@ -86,6 +88,42 @@ pub struct Kontext {
     ///
     /// [en] Where passwords come from.
     pub heslo: ZdrojHesla,
+    /// Nastavení GitHubu a trezoru tokenů.
+    ///
+    /// [en] The GitHub and token vault settings.
+    pub github: NastaveniGithubu,
+}
+
+/// Kam se zapisuje na GitHubu a kde je trezor s tokenem.
+///
+/// [en] Where to write on GitHub and where the token vault is.
+#[derive(Clone, Debug)]
+pub struct NastaveniGithubu {
+    /// Repozitář (`vlastnik/nazev`).
+    ///
+    /// [en] The repository (`owner/name`).
+    pub repo: String,
+    /// Větev.
+    ///
+    /// [en] The branch.
+    pub vetev: String,
+    /// Soubor trezoru tokenů.
+    ///
+    /// [en] The token vault file.
+    pub trezor: PathBuf,
+}
+
+impl Default for NastaveniGithubu {
+    /// Repozitář LogicFlow, větev `main`, výchozí trezor.
+    ///
+    /// [en] The LogicFlow repository, the `main` branch, the default vault.
+    fn default() -> Self {
+        Self {
+            repo: "SJFidrmuc/LogicFlow".into(),
+            vetev: "main".into(),
+            trezor: trezor::vychozi_cesta(),
+        }
+    }
 }
 
 /// Datum z textu `RRRR-MM-DD`; jinak chyba s nápovědou.
@@ -618,4 +656,391 @@ pub fn denik_overit(k: &Kontext, v: &mut Vystup) -> Result<bool, Chyba> {
         );
     }
     Ok(zprava.v_poradku())
+}
+
+/// Uloží token do trezoru (trezor se vytvoří, když chybí).
+///
+/// [en] Stores a token in the vault (the vault is created if missing).
+pub fn trezor_ulozit_token(k: &Kontext, v: &mut Vystup, nazev: &str) -> Result<bool, Chyba> {
+    let existuje = k.github.trezor.exists();
+    let heslo = k.heslo.ziskat(
+        k.jazyk.vyber("Heslo trezoru", "Vault password"),
+        "_TREZOR",
+        !existuje,
+        k.jazyk,
+    )?;
+    let token = k
+        .heslo
+        .ziskat(k.jazyk.vyber("Token", "Token"), "_TOKEN", false, k.jazyk)?;
+    let mut t = if existuje {
+        Trezor::otevrit(&k.github.trezor, &heslo)?
+    } else {
+        Trezor::novy(&k.github.trezor)
+    };
+    t.nastavit(nazev, &token);
+    t.ulozit(&heslo)?;
+    zapsat_denik(
+        k,
+        "lf:token-ulozen",
+        "Token uložen do trezoru / Token stored in the vault",
+        vec![("token-name".into(), nazev.to_string())],
+        None,
+    )?;
+    info!(
+        v,
+        "{} {}",
+        k.jazyk.vyber("Token uložen:", "Token stored:"),
+        k.github.trezor.display()
+    );
+    Ok(true)
+}
+
+/// Otevře trezor a vytvoří přístup k repozitáři na GitHubu.
+///
+/// [en] Opens the vault and creates access to the repository on GitHub.
+pub fn otevrit_github(k: &Kontext) -> Result<Github, Chyba> {
+    let heslo = k.heslo.ziskat(
+        k.jazyk.vyber("Heslo trezoru", "Vault password"),
+        "_TREZOR",
+        false,
+        k.jazyk,
+    )?;
+    let t = Trezor::otevrit(&k.github.trezor, &heslo)?;
+    let token = t.token("github").ok_or_else(|| {
+        Chyba::Pouziti(
+            k.jazyk
+                .vyber(
+                    "V trezoru není token „github“ (příkaz `trezor ulozit-token`).",
+                    "There is no \"github\" token in the vault (the `trezor ulozit-token` command).",
+                )
+                .into(),
+        )
+    })?;
+    Ok(Github::nove(
+        Box::new(Sit),
+        token,
+        &k.github.repo,
+        &k.github.vetev,
+    ))
+}
+
+/// Soubory složky `klice/` (relativní cesty), které se mají nahrát.
+///
+/// [en] Files of the `klice/` folder (relative paths) that are to be uploaded.
+fn soubory_klice(k: &Kontext) -> Result<Vec<String>, Chyba> {
+    let mut seznam: Vec<String> = [
+        KOREN,
+        KOREN_ZALOZNI,
+        "vydani.lfcert",
+        "knihovna-obvodu.lfcert",
+        crate::slozka::ODVOLANE,
+        "denik-otisk.json",
+    ]
+    .iter()
+    .filter(|n| k.slozka.soubor(n).exists())
+    .map(|n| (*n).to_string())
+    .collect();
+    let ucitele = k.slozka.soubor("ucitele");
+    if ucitele.is_dir() {
+        let mut jmena: Vec<String> = std::fs::read_dir(&ucitele)
+            .map_err(|e| Chyba::soubor(&ucitele, &e))?
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".lfcert"))
+            .map(|n| format!("ucitele/{n}"))
+            .collect();
+        jmena.sort();
+        seznam.extend(jmena);
+    }
+    Ok(seznam)
+}
+
+/// Zapíše do `klice/denik-otisk.json` otisk posledního záznamu deníku. Kdo má kopii na GitHubu,
+/// pozná podle ní, že se konec deníku neztratil.
+///
+/// [en] Writes the digest of the journal's last record to `klice/denik-otisk.json`. Whoever
+/// has the copy on GitHub can tell by it that the end of the journal was not lost.
+pub fn zapsat_otisk_deniku(k: &Kontext) -> Result<bool, Chyba> {
+    let Some(z) = k.denik.posledni()? else {
+        return Ok(false);
+    };
+    let mut text = serde_json::to_string_pretty(&serde_json::json!({
+        "format": 1, "uuid": z.uuid, "cas": z.cas, "otisk": z.otisk,
+    }))
+    .map_err(|e| Chyba::Pouziti(format!("JSON: {e}")))?;
+    text.push('\n');
+    k.slozka.zapsat("denik-otisk.json", &text)?;
+    Ok(true)
+}
+
+/// Porovná kořenové klíče ve složce `klice/` s těmi na GitHubu.
+///
+/// [en] Compares the root keys in the `klice/` folder with those on GitHub.
+pub fn github_kontrola_s(k: &Kontext, v: &mut Vystup, g: &Github) -> Result<bool, Chyba> {
+    let mut ok = true;
+    let mut porovnano = 0;
+    for nazev in [KOREN, KOREN_ZALOZNI] {
+        let mistni = std::fs::read(k.slozka.soubor(nazev)).ok();
+        let vzdaleny = g.cist(&format!("klice/{nazev}"))?;
+        match (mistni, vzdaleny) {
+            (Some(m), Some(r)) if m == r.obsah => {
+                porovnano += 1;
+                let klic = VerejnyKlic::z_textu(&String::from_utf8_lossy(&m))?;
+                info!(
+                    v,
+                    "{nazev}: {} ({})",
+                    k.jazyk.vyber("shoduje se s GitHubem", "matches GitHub"),
+                    klic.otisk()
+                );
+            }
+            (Some(_), Some(_)) => {
+                ok = false;
+                chyba!(
+                    v,
+                    "{nazev}: {}",
+                    k.jazyk.vyber("LIŠÍ SE od GitHubu!", "DIFFERS from GitHub!")
+                );
+            }
+            (Some(_), None) => {
+                info!(
+                    v,
+                    "{nazev}: {}",
+                    k.jazyk.vyber("na GitHubu ještě není", "not on GitHub yet")
+                );
+            }
+            (None, Some(_)) => {
+                ok = false;
+                chyba!(
+                    v,
+                    "{nazev}: {}",
+                    k.jazyk.vyber(
+                        "je na GitHubu, ale místně chybí",
+                        "is on GitHub but missing locally"
+                    )
+                );
+            }
+            (None, None) => {}
+        }
+    }
+    Ok(ok && porovnano > 0)
+}
+
+/// Nahraje změněné soubory ze složky `klice/` na GitHub. Kořenový klíč, který je tam už jiný,
+/// se nikdy nepřepíše.
+///
+/// [en] Uploads changed files from the `klice/` folder to GitHub. A root key that already
+/// differs there is never overwritten.
+pub fn github_nahrat_s(k: &Kontext, v: &mut Vystup, g: &Github) -> Result<bool, Chyba> {
+    const OTISK: &str = "denik-otisk.json";
+    // Nejdřív se zjistí, co se liší (a že se nepřepisuje kořenový klíč).
+    // [en] First find out what differs (and that a root key is not being overwritten).
+    let mut zmenene = Vec::new();
+    for rel in soubory_klice(k)?.into_iter().filter(|r| r != OTISK) {
+        let obsah = std::fs::read(k.slozka.soubor(&rel))
+            .map_err(|e| Chyba::soubor(&k.slozka.soubor(&rel), &e))?;
+        let vzdaleny = g.cist(&format!("klice/{rel}"))?;
+        if vzdaleny.as_ref().is_some_and(|r| r.obsah == obsah) {
+            continue;
+        }
+        if vzdaleny.is_some() && (rel == KOREN || rel == KOREN_ZALOZNI) {
+            return Err(Chyba::Pouziti(format!(
+                "{rel}: {}",
+                k.jazyk.vyber(
+                    "kořenový klíč na GitHubu je jiný; nepřepisuji (ověřte ručně, o co jde).",
+                    "the root key on GitHub is different; not overwriting (check by hand what is going on)."
+                )
+            )));
+        }
+        zmenene.push((rel, obsah, vzdaleny));
+    }
+    // Záznam do deníku vzniká jen při skutečné změně, aby se nahrávání neopakovalo donekonečna.
+    // [en] The journal record is made only on a real change so that uploading does not repeat
+    // forever.
+    if !zmenene.is_empty() {
+        zapsat_denik(
+            k,
+            "lf:github-nahrano",
+            &format!(
+                "Na GitHub nahráno souborů: {} / Files uploaded to GitHub: {}",
+                zmenene.len(),
+                zmenene.len()
+            ),
+            vec![("repository".into(), g.repo().to_string())],
+            None,
+        )?;
+    }
+    zapsat_otisk_deniku(k)?;
+    let otisk_mistni = std::fs::read(k.slozka.soubor(OTISK)).ok();
+    if let Some(obsah) = otisk_mistni {
+        let vzdaleny = g.cist(&format!("klice/{OTISK}"))?;
+        if vzdaleny.as_ref().is_none_or(|r| r.obsah != obsah) {
+            zmenene.push((OTISK.to_string(), obsah, vzdaleny));
+        }
+    }
+    for (rel, obsah, vzdaleny) in &zmenene {
+        g.psat(
+            &format!("klice/{rel}"),
+            obsah,
+            &format!("LogicFlow Klíče: {rel}"),
+            vzdaleny.as_ref().map(|r| r.sha.as_str()),
+        )?;
+        info!(v, "{} {rel}", k.jazyk.vyber("Nahráno:", "Uploaded:"));
+    }
+    if zmenene.is_empty() {
+        info!(
+            v,
+            "{}",
+            k.jazyk.vyber(
+                "GitHub je aktuální, nic k nahrání.",
+                "GitHub is up to date, nothing to upload."
+            )
+        );
+    }
+    Ok(true)
+}
+
+/// Ověří, že deník obsahuje poslední záznam uložený na GitHubu (jinak mohl být uříznut).
+///
+/// [en] Verifies that the journal contains the last record stored on GitHub (otherwise it
+/// could have been truncated).
+pub fn denik_overit_github_s(k: &Kontext, v: &mut Vystup, g: &Github) -> Result<bool, Chyba> {
+    let Some(r) = g.cist("klice/denik-otisk.json")? else {
+        info!(
+            v,
+            "{}",
+            k.jazyk.vyber(
+                "Na GitHubu zatím není otisk deníku.",
+                "There is no journal digest on GitHub yet."
+            )
+        );
+        return Ok(true);
+    };
+    let otisk = serde_json::from_slice::<serde_json::Value>(&r.obsah)
+        .ok()
+        .and_then(|j| j["otisk"].as_str().map(String::from))
+        .ok_or_else(|| Chyba::Denik("denik-otisk.json".into()))?;
+    if k.denik.obsahuje_otisk(&otisk)? {
+        info!(
+            v,
+            "{}",
+            k.jazyk.vyber(
+                "Deník obsahuje poslední záznam uložený na GitHubu.",
+                "The journal contains the last record stored on GitHub."
+            )
+        );
+        Ok(true)
+    } else {
+        chyba!(v, "{}", k.jazyk.vyber(
+            "Deník NEOBSAHUJE záznam uložený na GitHubu: konec deníku mohl být uříznut nebo deník nahrazen.",
+            "The journal does NOT contain the record stored on GitHub: the end of the journal may have been cut off or the journal replaced."
+        ));
+        Ok(false)
+    }
+}
+
+/// Kontrola kořenových klíčů proti GitHubu (otevře trezor).
+///
+/// [en] Checks the root keys against GitHub (opens the vault).
+pub fn github_kontrola(k: &Kontext, v: &mut Vystup) -> Result<bool, Chyba> {
+    github_kontrola_s(k, v, &otevrit_github(k)?)
+}
+
+/// Nahrání složky `klice/` na GitHub (otevře trezor).
+///
+/// [en] Uploads the `klice/` folder to GitHub (opens the vault).
+pub fn github_nahrat(k: &Kontext, v: &mut Vystup) -> Result<bool, Chyba> {
+    github_nahrat_s(k, v, &otevrit_github(k)?)
+}
+
+/// Kontrola deníku proti otisku na GitHubu (otevře trezor).
+///
+/// [en] Checks the journal against the digest on GitHub (opens the vault).
+pub fn denik_overit_github(k: &Kontext, v: &mut Vystup) -> Result<bool, Chyba> {
+    denik_overit_github_s(k, v, &otevrit_github(k)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::denik::{NovyZaznam, Vysledek as V};
+    use crate::github::zkousky::Falesny;
+
+    fn kontext(d: &Path) -> Kontext {
+        Kontext {
+            jazyk: Jazyk::Cs,
+            slozka: Slozka::v_repozitari(&d.join("repo")),
+            denik: Denik::otevrit(&d.join("denik")).unwrap(),
+            heslo: ZdrojHesla::Dane("x".into()),
+            github: NastaveniGithubu::default(),
+        }
+    }
+
+    fn zaznam(k: &Kontext, n: i64) {
+        k.denik
+            .zapsat_v_case(
+                &NovyZaznam {
+                    typ: "lf:a".into(),
+                    detail: "d".into(),
+                    vysledek: V::Uspech,
+                    agent: None,
+                    objekty: vec![],
+                },
+                None,
+                1_796_342_400 + n,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn nahrani_kontrola_a_ochrana_korene() {
+        let d = tempfile::tempdir().unwrap();
+        let k = kontext(d.path());
+        let (klic, _) = SouborovyKlic::vytvorit(None).unwrap();
+        k.slozka
+            .zapsat(KOREN, &format!("{}\n", klic.verejny_klic().text()))
+            .unwrap();
+        zaznam(&k, 0);
+        let f = Falesny::default();
+        let g = Github::nove(Box::new(f.clone()), "t", "o/r", "main");
+        let mut v = Vystup::default();
+        assert!(github_nahrat_s(&k, &mut v, &g).unwrap());
+        assert!(f.soubory.borrow().contains_key("klice/koren.pub"));
+        assert!(f.soubory.borrow().contains_key("klice/denik-otisk.json"));
+        // Podruhé není co nahrávat.
+        // [en] Nothing to upload the second time.
+        let zapisu = *f.zapisu.borrow();
+        github_nahrat_s(&k, &mut Vystup::default(), &g).unwrap();
+        assert_eq!(*f.zapisu.borrow(), zapisu);
+        assert!(github_kontrola_s(&k, &mut Vystup::default(), &g).unwrap());
+        // Jiný kořen na GitHubu se nepřepíše a kontrola selže.
+        // [en] A different root on GitHub is not overwritten and the check fails.
+        f.soubory
+            .borrow_mut()
+            .insert("klice/koren.pub".into(), b"jiny".to_vec());
+        assert!(github_nahrat_s(&k, &mut Vystup::default(), &g).is_err());
+        assert!(!github_kontrola_s(&k, &mut Vystup::default(), &g).unwrap());
+        assert_eq!(f.soubory.borrow()["klice/koren.pub"], b"jiny");
+    }
+
+    #[test]
+    fn uriznuty_denik_se_pozna() {
+        let d = tempfile::tempdir().unwrap();
+        let k = kontext(d.path());
+        zaznam(&k, 0);
+        zaznam(&k, 1);
+        let f = Falesny::default();
+        let g = Github::nove(Box::new(f), "t", "o/r", "main");
+        github_nahrat_s(&k, &mut Vystup::default(), &g).unwrap();
+        assert!(denik_overit_github_s(&k, &mut Vystup::default(), &g).unwrap());
+        // Poslední záznam se z deníku „ztratí“ (uříznutí souboru).
+        // [en] The last record "vanishes" from the journal (the file is truncated).
+        let soubor = k.denik.soubor_roku(2026);
+        let obsah = std::fs::read_to_string(&soubor).unwrap();
+        let hranice = obsah.rfind("  <premis:event>\n").unwrap();
+        let uriznuty = format!("{}</premis:premis>\n", &obsah[..hranice]);
+        std::fs::write(&soubor, uriznuty).unwrap();
+        let mut v = Vystup::default();
+        assert!(!denik_overit_github_s(&k, &mut v, &g).unwrap());
+        assert!(v.radky.iter().any(|r| r.chyba));
+    }
 }
