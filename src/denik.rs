@@ -407,6 +407,30 @@ impl Denik {
             .collect()
     }
 
+    /// Poslední záznam deníku (ze všech let), nebo `None`, když je deník prázdný.
+    ///
+    /// [en] The last record of the journal (of all years), or `None` when it is empty.
+    pub fn posledni(&self) -> Result<Option<Zaznam>, Chyba> {
+        for rok in self.roky()?.into_iter().rev() {
+            if let Some(z) = self.nacist_rok(rok)?.pop() {
+                return Ok(Some(z));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Je v deníku záznam s tímto otiskem?
+    ///
+    /// [en] Is there a record with this digest in the journal?
+    pub fn obsahuje_otisk(&self, otisk: &str) -> Result<bool, Chyba> {
+        for rok in self.roky()? {
+            if self.nacist_rok(rok)?.iter().any(|z| z.otisk == otisk) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     fn posledni_otisk_do(&self, rok: i32) -> Result<String, Chyba> {
         for r in self.roky()?.into_iter().rev().filter(|r| *r <= rok) {
             if let Some(z) = self.nacist_rok(r)?.last() {

@@ -36,6 +36,7 @@ enum Plocha {
     KorenVydani,
     Odvolani,
     Denik,
+    Github,
 }
 
 /// Výsledek běžící operace: zda se povedla a její výpis.
@@ -72,6 +73,8 @@ struct Pole {
     odvolat_id: String,
     odvolat_duvod: String,
     odvolat_od: String,
+    heslo_trezor: Zeroizing<String>,
+    token: Zeroizing<String>,
 }
 
 /// Aplikace.
@@ -89,6 +92,7 @@ struct App {
     posledni_ok: Option<bool>,
     bezi: Option<Receiver<Hotovo>>,
     zaznamy: Vec<Zaznam>,
+    github: operace::NastaveniGithubu,
 }
 
 /// Výchozí složka deníku (jako u příkazové řádky).
@@ -118,6 +122,7 @@ impl App {
             posledni_ok: None,
             bezi: None,
             zaznamy: Vec::new(),
+            github: operace::NastaveniGithubu::default(),
         }
     }
 
@@ -136,6 +141,7 @@ impl App {
         if self.bezi.is_some() {
             return;
         }
+        let github = self.github.clone();
         let (repo, denik, jazyk) = (
             PathBuf::from(&self.repo),
             PathBuf::from(&self.denik_slozka),
@@ -151,6 +157,7 @@ impl App {
                     slozka: Slozka::v_repozitari(&repo),
                     denik: d,
                     heslo,
+                    github,
                 };
                 uloha(&k, &mut v)
             });
@@ -216,6 +223,7 @@ impl App {
                         (Plocha::KorenVydani, "Kořen a vydání", "Root and release"),
                         (Plocha::Odvolani, "Odvolání", "Revocation"),
                         (Plocha::Denik, "Deník", "Journal"),
+                        (Plocha::Github, "GitHub", "GitHub"),
                     ] {
                         let text = self.t(cs, en);
                         if ui.selectable_label(self.plocha == plocha, text).clicked() {
@@ -577,6 +585,76 @@ impl App {
         });
     }
 
+    fn github_plocha(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let cs = self.jazyk == Jazyk::Cs;
+        let t = |a: &'static str, b: &'static str| if cs { a } else { b };
+        pole(
+            ui,
+            t("Repozitář (vlastník/název)", "Repository (owner/name)"),
+            &mut self.github.repo,
+        );
+        let mut trezor = self.github.trezor.display().to_string();
+        pole(
+            ui,
+            t("Soubor trezoru tokenů", "Token vault file"),
+            &mut trezor,
+        );
+        self.github.trezor = PathBuf::from(trezor);
+        heslo(
+            ui,
+            t("Heslo trezoru", "Vault password"),
+            &mut self.pole.heslo_trezor,
+        );
+        ui.separator();
+        ui.add_enabled_ui(self.bezi.is_none(), |ui| {
+            ui.label(
+                RichText::new(t("Token GitHubu do trezoru", "GitHub token into the vault"))
+                    .strong(),
+            );
+            heslo(ui, "Token", &mut self.pole.token);
+            if ui.button(t("Uložit token", "Store token")).clicked() {
+                let h = ZdrojHesla::Zadana {
+                    prvni: self.pole.heslo_trezor.clone(),
+                    druhe: self.pole.token.clone(),
+                };
+                self.spustit(ctx, h, |k, v| operace::trezor_ulozit_token(k, v, "github"));
+                self.pole.token.clear();
+            }
+            ui.separator();
+            ui.horizontal(|ui| {
+                let trezor_heslo = self.pole.heslo_trezor.clone();
+                let h = || ZdrojHesla::Zadana {
+                    prvni: trezor_heslo.clone(),
+                    druhe: Zeroizing::default(),
+                };
+                if ui
+                    .button(t(
+                        "Zkontrolovat kořen proti GitHubu",
+                        "Check the root against GitHub",
+                    ))
+                    .clicked()
+                {
+                    self.spustit(ctx, h(), operace::github_kontrola);
+                }
+                if ui
+                    .button(t("Nahrát klice/ na GitHub", "Upload klice/ to GitHub"))
+                    .clicked()
+                {
+                    self.spustit(ctx, h(), operace::github_nahrat);
+                }
+                if ui
+                    .button(t(
+                        "Zkontrolovat deník proti GitHubu",
+                        "Check the journal against GitHub",
+                    ))
+                    .clicked()
+                {
+                    self.spustit(ctx, h(), operace::denik_overit_github);
+                }
+            });
+        });
+    }
+
     fn denik(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let cs = self.jazyk == Jazyk::Cs;
         let t = |a: &'static str, b: &'static str| if cs { a } else { b };
@@ -687,6 +765,7 @@ impl eframe::App for App {
                     Plocha::KorenVydani => self.koren_a_vydani(ui, &ctx),
                     Plocha::Odvolani => self.odvolani(ui, &ctx),
                     Plocha::Denik => self.denik(ui, &ctx),
+                    Plocha::Github => self.github_plocha(ui, &ctx),
                 }
             });
         });

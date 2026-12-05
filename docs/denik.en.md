@@ -24,11 +24,11 @@ The signature is in the signatures file, not in the record. The signed message i
 
 ## Event types
 
-`lf:koren-vytvoren`, `lf:klic-vytvoren`, `lf:certifikat-vydan`, `lf:odvolani-vydano`, `lf:podpis-vytvoren` and `digital signature validation` (from the Library of Congress vocabulary) for signature verification.
+`lf:koren-vytvoren`, `lf:klic-vytvoren`, `lf:certifikat-vydan`, `lf:odvolani-vydano`, `lf:podpis-vytvoren`, `lf:token-ulozen`, `lf:github-nahrano` and `digital signature validation` (from the Library of Congress vocabulary) for signature verification.
 
 ## What the check detects
 
-`logicflow-klice denik overit` verifies the shape of the files, the digest of every record, the chain between records and all signatures. It detects a changed byte, a dropped or swapped record and a signature that does not belong to the record. It does **not** detect truncation of the end of the file (the last records would vanish together with their signatures): the digest of the last record stored off the computer will serve for that (step K3).
+`logicflow-klice denik overit` verifies the shape of the files, the digest of every record, the chain between records and all signatures. It detects a changed byte, a dropped or swapped record and a signature that does not belong to the record. It does **not** detect truncation of the end of the file (the last records would vanish together with their signatures). The digest of the last record stored on GitHub serves for that (`klice/denik-otisk.json`, uploaded by `github nahrat`): `denik overit --github` verifies that the journal contains a record with this digest. It protects only up to the last upload; records truncated later are detected only after the next upload.
 
 ## What is not written
 
