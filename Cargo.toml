@@ -1,0 +1,34 @@
+[package]
+name = "logicflow-klice"
+description = "LogicFlow Klíče – správa klíčů a certifikátů simulátoru LogicFlow (příkazová řádka, později grafické rozhraní)"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+authors = ["Mgr. Stanislav Jan Fidrmuc"]
+repository = "https://github.com/SJFidrmuc/LogicFlow-klice"
+
+[lints.rust]
+missing_docs = "warn"
+
+[dependencies]
+# Sdílená knihovna z repozitáře LogicFlow s pevnou verzí (commit 6be152a = PR #61).
+# Změna formátu = PR v LogicFlow, pak posun verze tady.
+# [en] The shared library from the LogicFlow repository at a pinned version (commit 6be152a =
+# PR #61). A format change = a PR in LogicFlow, then a version bump here.
+logicflow-podpis = { git = "https://github.com/SJFidrmuc/LogicFlow", rev = "6be152ae35db85df6354d5bfc2e3b179a34d3fbe", features = ["podepisovani"] }
+# Veřejný klíč z odemčeného soukromého klíče (knihovna logicflow-podpis ho nevydává).
+# [en] The public key from an unlocked private key (the logicflow-podpis library does not
+# expose it).
+minisign = "0.10"
+sha2 = "0.10"
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+zeroize = "1"
+rpassword = "7"
+dirs = "6"
+uuid = { version = "1", features = ["v7"] }
+quick-xml = "0.38"
+
+[dev-dependencies]
+tempfile = "3"

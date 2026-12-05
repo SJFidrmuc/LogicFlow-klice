@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Kontrola kódu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: python3 scripts/komentare.py kontrola
+
+  test:
+    name: Zkoušky (${{ matrix.nazev }})
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nazev: windows-x64, os: windows-latest }
+          - { nazev: windows-arm64, os: windows-11-arm }
+          - { nazev: macos-arm64, os: macos-latest }
+          - { nazev: macos-x64, os: macos-15-intel }
+          - { nazev: linux-x64, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --all-targets
+      - run: cargo build --release
+
+  raspberry-pi:
+    name: Zkoušky (raspberry-pi, debian:trixie)
+    needs: lint
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc git libc6-dev
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - run: cargo test --all-targets
