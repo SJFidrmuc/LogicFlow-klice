@@ -8,6 +8,9 @@ Všechny podstatné změny programu. Formát podle [Keep a Changelog](https://ke
 - Otisk klíče má 100 bitů (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) místo 40 bitů, aby nešel podvrhnout hrubou silou; postup vytvoření kořenových klíčů a popis struktury upraveny. Odvolání klíče platí od data `neplatne_od` (podpisy před ním zůstávají platné), při úniku se nastaví na nejdřívější možný den úniku.
 
 ### Přidáno
+- Kostra programu a příkazová řádka (krok K1): příkazy `koren vytvorit`, `koren otisk`, `klic vytvorit`, `certifikovat`, `odvolat`, `podepsat`, `overit`, `denik overit`; práce se složkou `klice/` klonu LogicFlow; podepisování a důvěra za rozhraními `Podepisovac` a `ZdrojDuvery` (příprava na jiné druhy klíčů); soukromé kořenové klíče se nikdy neukládají do repozitáře.
+- Podepsaný deník operací ve formátu PREMIS 3.0 (XML, UUID v7): jeden soubor záznamů a jeden soubor podpisů na rok, každý záznam s otiskem SHA-256 a odkazem na předchozí záznam, kontrola příkazem `denik overit` (`docs/denik.md`).
+- CI jako v LogicFlow: formát, clippy, kontrola komentářů cs/en, testy na 5 platformách a v Raspberry Pi (debian:trixie).
 - Základ repozitáře: README, licence MIT, popis struktury programu (`docs/struktura.md`), ochrana proti nahrání soukromých klíčů a tokenů (`.gitignore`, kontrola `scripts/kontrola.py` v CI).
 - Veřejný postup vytvoření kořenových klíčů (`docs/postup-korenove-klice.md`, anglicky `.en.md`): přehled klíčů, zásady, kontrolní seznam, záznam o vytvoření, řešení ztráty a prozrazení, jak si otisk ověří kdokoli (i na webu).
 
@@ -20,7 +23,7 @@ Orientační – řídí se verzemi LogicFlow. Podrobný plán vede autor projek
 - **Sestavení jako v LogicFlow:** CI s testy na 6 platformách (včetně Raspberry Pi), vydání s balíčky pro všechny platformy a atestací GitHubu, průběžné sestavení z `main`.
 - **Kořen a vydání:** vytvoření kořenového a záložního klíče (offline, zašifrované heslem), kontrola shody s `klice/koren.pub` na GitHubu, certifikát klíče vydání a klíče knihovny obvodů, ruční podpis a ověření souboru.
 - **Odvolání:** seznam odvolaných klíčů podepsaný kořenovým klíčem, zápis na GitHub.
-- **Deník** operací; tokeny zašifrované heslem.
+- Tokeny zašifrované heslem (trezor), zápis na GitHub, otisk posledního záznamu deníku uložený mimo počítač.
 
 ### 0.2 (s LogicFlow 0.6)
 - **Žádosti učitelů** z Google tabulky (Apps Script v `apps-script/`), kontrola žádosti a okno **Vydat certifikát** (podpis, nahrání na GitHub, zápis do tabulky, e-mail učiteli).

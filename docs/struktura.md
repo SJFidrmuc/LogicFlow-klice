@@ -15,16 +15,21 @@ Sdílené knihovny se berou z repozitáře LogicFlow přes git s **pevnou verzí
 
 ## Moduly programu
 
-| Modul | Co dělá |
-| --- | --- |
-| `app.rs` | okno, nabídky Soubor · Žádosti · Certifikáty · Kořen · Nápověda, pracovní plochy |
-| `koren.rs` | načtení kořenového klíče ze souboru na USB jen na dobu podpisu, pak vymazání z paměti (`zeroize`); heslo se nikdy neukládá |
-| `trezor.rs` | token GitHubu a tajný token Apps Scriptu, zašifrované heslem v souboru nastavení programu |
-| `tabulka.rs` | klient Apps Scriptu: ověřené žádosti, změna stavu, e-mail učiteli, zápis do deníku |
-| `github.rs` | čtení `klice/` v repozitáři LogicFlow a zápis certifikátů a `odvolane.json` přes GitHub API |
-| `vydani.rs` | vydání certifikátu po krocích: podepsat → nahrát na GitHub → zapsat do tabulky → e-mail; po selhání kroku jde postup dokončit z Deníku |
-| `denik.rs` | záznam operací lokálně i do tabulky, bez hesel a tokenů |
-| `cli.rs` | příkazová řádka nad stejnými funkcemi (`overit`, `podepsat`, `certifikovat`, `odvolat`, `koren vytvorit`) |
+Program vzniká ve třech krocích (rozhodnuto 5. 12. 2026): **K1** kostra a příkazová řádka (hotovo v tomto repozitáři, pracuje jen s místní složkou `klice/`), **K2** grafické rozhraní, **K3** GitHub, trezor s tokeny a otisk posledního záznamu deníku uložený mimo počítač.
+
+| Modul | Krok | Co dělá |
+| --- | --- | --- |
+| `podepisovac.rs` | K1 | rozhraní `Podepisovac` (veřejný klíč, podpis dat) a jeho dnešní podoba `SouborovyKlic` (soubor Minisign chráněný heslem, po použití vymazaný z paměti); později karta nebo úložiště systému |
+| `duvera.rs` | K1 | rozhraní `ZdrojDuvery` (komu se věří) a `VlastniDuvera` (kořeny + seznam odvolaných); později řetěz certifikátů X.509 |
+| `slozka.rs` | K1 | složka `klice/` (`koren.pub`, `koren-zalozni.pub`, certifikáty, `odvolane.json`), bezpečný zápis (dočasný soubor + přejmenování) |
+| `vydani.rs` | K1 | vydání certifikátu a seznamu odvolaných klíčů přes `Podepisovac`; výsledek se hned ověří knihovnou `logicflow-podpis` |
+| `denik.rs` | K1 | podepsaný deník PREMIS 3.0, viz [denik.md](denik.md) |
+| `heslo.rs`, `jazyk.rs`, `cas.rs`, `chyba.rs` | K1 | heslo (dotaz, proměnná prostředí), jazyk cs / en, čas, chyby |
+| `cli.rs` | K1 | příkazy `koren vytvorit`, `koren otisk`, `klic vytvorit`, `certifikovat`, `odvolat`, `podepsat`, `overit`, `denik overit` |
+| `app.rs` | K2 | okno, nabídky Soubor · Žádosti · Certifikáty · Kořen · Nápověda, pracovní plochy |
+| `trezor.rs` | K3 | token GitHubu a tajný token Apps Scriptu, zašifrované heslem v souboru nastavení programu |
+| `github.rs` | K3 | čtení `klice/` v repozitáři LogicFlow a zápis certifikátů a `odvolane.json` přes GitHub API |
+| `tabulka.rs` | 0.6 | klient Apps Scriptu: ověřené žádosti, změna stavu, e-mail učiteli |
 
 ## Vzhled
 
@@ -45,4 +50,4 @@ Postup vytvoření kořenových klíčů: [postup-korenove-klice.md](postup-kore
 
 ---
 
-**[en]** Structure of LogicFlow Keys: the shared libraries `logicflow-podpis` (signature formats and verification) and `logicflow-vzhled` (look and feel) live in the LogicFlow repository and are pinned here as git dependencies; this repository holds the `logicflow-klice` program (egui GUI + command line) and the Apps Script for teacher requests. Modules: app, koren (root key loaded only for signing, then zeroized), trezor (encrypted tokens), tabulka (Apps Script client), github (writes to `klice/`), vydani (issuing a certificate step by step), denik (log), cli.
+**[en]** Structure of LogicFlow Keys: the shared libraries `logicflow-podpis` (signature formats and verification) and `logicflow-vzhled` (look and feel) live in the LogicFlow repository and are pinned here as git dependencies; this repository holds the `logicflow-klice` program (egui GUI + command line) and the Apps Script for teacher requests. Built in three steps: K1 skeleton and command line (modules podepisovac, duvera, slozka, vydani, denik, heslo, cli; works only with the local `klice/` folder), K2 graphical interface, K3 GitHub, the token vault and the digest of the last journal record stored off the computer. Signing and trust sit behind the `Podepisovac` and `ZdrojDuvery` interfaces so that other key kinds (card, system store, X.509) can be added later.

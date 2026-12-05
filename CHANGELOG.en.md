@@ -8,6 +8,9 @@ All notable changes to the program. Format based on [Keep a Changelog](https://k
 - The key fingerprint has 100 bits (`LF-XXXX-XXXX-XXXX-XXXX-XXXX`) instead of 40 so that it cannot be forged by brute force; the root key procedure and the structure description are updated. A key revocation applies from the date `neplatne_od` (signatures before it stay valid); after a leak it is set to the earliest possible day of the leak.
 
 ### Added
+- Program skeleton and the command line (step K1): commands `koren vytvorit`, `koren otisk`, `klic vytvorit`, `certifikovat`, `odvolat`, `podepsat`, `overit`, `denik overit`; work with the `klice/` folder of a LogicFlow clone; signing and trust sit behind the `Podepisovac` and `ZdrojDuvery` interfaces (preparation for other key kinds); private root keys are never stored in the repository.
+- A signed operations journal in the PREMIS 3.0 format (XML, UUID v7): one records file and one signatures file per year, every record with a SHA-256 digest and a link to the previous record, checked with the `denik overit` command (`docs/denik.en.md`).
+- CI as in LogicFlow: formatting, clippy, the cs/en comment check, tests on 5 platforms and on Raspberry Pi (debian:trixie).
 - Repository skeleton: README, MIT license, program structure (`docs/struktura.md`), protection against committing private keys and tokens (`.gitignore`, the `scripts/kontrola.py` check in CI).
 - Public procedure for creating the root keys (`docs/postup-korenove-klice.en.md`, Czech `.md`): keys, principles, checklist, creation record, handling loss and compromise, how anyone can verify the fingerprint (also on the website).
 
@@ -20,7 +23,7 @@ Approximate – follows LogicFlow versions. The detailed plan is kept by the pro
 - **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with packages for all platforms and GitHub attestations, continuous builds from `main`.
 - **Root and release:** creating the root and backup keys (offline, encrypted with a password), checking against `klice/koren.pub` on GitHub, certificates of the release key and the circuit library key, manual signing and verification of a file.
 - **Revocation:** list of revoked keys signed by the root key, written to GitHub.
-- Operation **log**; tokens encrypted with a password.
+- Tokens encrypted with a password (vault), writing to GitHub, the digest of the last journal record stored off the computer.
 
 ### 0.2 (with LogicFlow 0.6)
 - **Teacher requests** from the Google spreadsheet (Apps Script in `apps-script/`), checking a request and the **Issue certificate** window (signing, upload to GitHub, spreadsheet update, e-mail to the teacher).
