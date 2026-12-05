@@ -2,7 +2,7 @@
 
 Program pro správu klíčů a certifikátů simulátoru **[LogicFlow](https://github.com/SJFidrmuc/LogicFlow)**. Používá ho jen autor projektu: s ním se podepisuje to, co LogicFlow stahuje z GitHubu, a vydávají se certifikáty učitelům. Uživatelé LogicFlow ho nepotřebují. Ověřování podpisů je přímo v LogicFlow.
 
-> **Stav:** v přípravě. Hotová je kostra s příkazovou řádkou (krok K1, 5. 12. 2026): kořenové klíče, certifikáty, odvolání, podpis a ověření souboru a podepsaný deník. Grafické rozhraní (K2) a GitHub (K3) přibudou. Program bude hotový s verzí LogicFlow **0.5** (podpisy toho, co je z GitHubu), žádosti a certifikáty učitelů přibudou s verzí **0.6**. Plán je v [CHANGELOG.md](CHANGELOG.md).
+> **Stav:** v přípravě. Hotová je kostra s příkazovou řádkou (krok K1) a grafickým rozhraním (krok K2, 5. 12. 2026): kořenové klíče, certifikáty, odvolání, podpis a ověření souboru a podepsaný deník. Připojení ke GitHubu (K3) přibude. Program bude hotový s verzí LogicFlow **0.5** (podpisy toho, co je z GitHubu), žádosti a certifikáty učitelů přibudou s verzí **0.6**. Plán je v [CHANGELOG.md](CHANGELOG.md).
 
 ## K čemu podpisy slouží
 
@@ -37,6 +37,8 @@ logicflow-klice denik overit
 ```
 
 Soubory se zapisují do složky `klice/` zadaného klonu repozitáře LogicFlow (na GitHub zatím nic neodchází). Hesla se zadávají v terminálu, ve skriptech přes `--heslo-z-prostredi NAZEV`. Každá operace se zapíše do [podepsaného deníku](docs/denik.md).
+
+Spuštěný bez argumentů otevře **okno** ve vzhledu LogicFlow (plochy Kořen a vydání, Odvolání, Deník). Cesty k souborům se zatím zadávají textem, dialog výběru souborů přibude později.
 
 ## Co program bude umět
 
