@@ -20,6 +20,11 @@ logicflow-podpis = { git = "https://github.com/SJFidrmuc/LogicFlow", rev = "6be1
 # Veřejný klíč z odemčeného soukromého klíče (knihovna logicflow-podpis ho nevydává).
 # [en] The public key from an unlocked private key (the logicflow-podpis library does not
 # expose it).
+# Okno ve vzhledu LogicFlow (stejné verze jako v LogicFlow).
+# [en] The window in the LogicFlow look (the same versions as in LogicFlow).
+logicflow-vzhled = { git = "https://github.com/SJFidrmuc/LogicFlow", rev = "6be152ae35db85df6354d5bfc2e3b179a34d3fbe" }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard", "accesskit"] }
+egui = "0.37"
 minisign = "0.10"
 sha2 = "0.10"
 serde_json = "1"
@@ -29,6 +34,15 @@ rpassword = "7"
 dirs = "6"
 uuid = { version = "1", features = ["v7"] }
 quick-xml = "0.38"
+# Trezor tokenů: heslo → klíč (scrypt) a šifrování s ověřením (ChaCha20-Poly1305).
+# [en] The token vault: password → key (scrypt) and authenticated encryption
+# (ChaCha20-Poly1305).
+scrypt = "0.11"
+chacha20poly1305 = "0.10"
+base64 = "0.22"
+# Dotazy na GitHub API.
+# [en] Requests to the GitHub API.
+ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
 tempfile = "3"

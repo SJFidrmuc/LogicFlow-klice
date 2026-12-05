@@ -22,10 +22,14 @@ pub mod chyba;
 pub mod cli;
 pub mod denik;
 pub mod duvera;
+pub mod github;
+pub mod gui;
 pub mod heslo;
 pub mod jazyk;
+pub mod operace;
 pub mod podepisovac;
 pub mod slozka;
+pub mod trezor;
 pub mod vydani;
 
 pub use chyba::Chyba;

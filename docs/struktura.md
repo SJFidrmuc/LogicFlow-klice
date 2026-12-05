@@ -15,7 +15,7 @@ Sdílené knihovny se berou z repozitáře LogicFlow přes git s **pevnou verzí
 
 ## Moduly programu
 
-Program vzniká ve třech krocích (rozhodnuto 5. 12. 2026): **K1** kostra a příkazová řádka (hotovo v tomto repozitáři, pracuje jen s místní složkou `klice/`), **K2** grafické rozhraní, **K3** GitHub, trezor s tokeny a otisk posledního záznamu deníku uložený mimo počítač.
+Program vzniká ve třech krocích (rozhodnuto 5. 12. 2026): **K1** kostra a příkazová řádka (hotovo v tomto repozitáři, pracuje jen s místní složkou `klice/`), **K2** grafické rozhraní (hotovo: `gui.rs`, společné operace v `operace.rs`), **K3** GitHub, trezor s tokeny a otisk posledního záznamu deníku uložený na GitHubu (hotovo, včetně workflow Vydání s atestací).
 
 | Modul | Krok | Co dělá |
 | --- | --- | --- |
@@ -26,9 +26,10 @@ Program vzniká ve třech krocích (rozhodnuto 5. 12. 2026): **K1** kostra a př
 | `denik.rs` | K1 | podepsaný deník PREMIS 3.0, viz [denik.md](denik.md) |
 | `heslo.rs`, `jazyk.rs`, `cas.rs`, `chyba.rs` | K1 | heslo (dotaz, proměnná prostředí), jazyk cs / en, čas, chyby |
 | `cli.rs` | K1 | příkazy `koren vytvorit`, `koren otisk`, `klic vytvorit`, `certifikovat`, `odvolat`, `podepsat`, `overit`, `denik overit` |
-| `app.rs` | K2 | okno, nabídky Soubor · Žádosti · Certifikáty · Kořen · Nápověda, pracovní plochy |
-| `trezor.rs` | K3 | token GitHubu a tajný token Apps Scriptu, zašifrované heslem v souboru nastavení programu |
-| `github.rs` | K3 | čtení `klice/` v repozitáři LogicFlow a zápis certifikátů a `odvolane.json` přes GitHub API |
+| `operace.rs` | K1/K2 | operace společné pro příkazovou řádku i okno; výpis se sbírá do `Vystup` |
+| `gui.rs` | K2 | okno ve vzhledu LogicFlow (`logicflow-vzhled`): plochy Kořen a vydání, Odvolání, Deník; operace běží ve vlákně |
+| `trezor.rs` | K3 | tokeny (GitHub, později Apps Script) zašifrované heslem (scrypt + ChaCha20-Poly1305) v souboru `*.lftrezor` |
+| `github.rs` | K3 | čtení a zápis souborů `klice/` v repozitáři LogicFlow přes GitHub API (síť za rozhraním `Transport`, zkoušky na falešném repozitáři) |
 | `tabulka.rs` | 0.6 | klient Apps Scriptu: ověřené žádosti, změna stavu, e-mail učiteli |
 
 ## Vzhled
@@ -50,4 +51,4 @@ Postup vytvoření kořenových klíčů: [postup-korenove-klice.md](postup-kore
 
 ---
 
-**[en]** Structure of LogicFlow Keys: the shared libraries `logicflow-podpis` (signature formats and verification) and `logicflow-vzhled` (look and feel) live in the LogicFlow repository and are pinned here as git dependencies; this repository holds the `logicflow-klice` program (egui GUI + command line) and the Apps Script for teacher requests. Built in three steps: K1 skeleton and command line (modules podepisovac, duvera, slozka, vydani, denik, heslo, cli; works only with the local `klice/` folder), K2 graphical interface, K3 GitHub, the token vault and the digest of the last journal record stored off the computer. Signing and trust sit behind the `Podepisovac` and `ZdrojDuvery` interfaces so that other key kinds (card, system store, X.509) can be added later.
+**[en]** Structure of LogicFlow Keys: the shared libraries `logicflow-podpis` (signature formats and verification) and `logicflow-vzhled` (look and feel) live in the LogicFlow repository and are pinned here as git dependencies; this repository holds the `logicflow-klice` program (egui GUI + command line) and the Apps Script for teacher requests. Built in three steps: K1 skeleton and command line (modules podepisovac, duvera, slozka, vydani, denik, heslo, cli; works only with the local `klice/` folder), K2 graphical interface, K3 GitHub, the token vault and the digest of the last journal record stored on GitHub. Signing and trust sit behind the `Podepisovac` and `ZdrojDuvery` interfaces so that other key kinds (card, system store, X.509) can be added later.
