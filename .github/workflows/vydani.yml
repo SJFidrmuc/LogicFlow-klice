@@ -1,0 +1,169 @@
+# Vydání programu LogicFlow Klíče: po zveřejnění vydání (Release) na GitHubu se program
+# sestaví pro všechny platformy, ke každému balíčku i k souboru SHA256SUMS se vytvoří
+# **atestace GitHubu** (potvrzení, že balíček vznikl v CI z tohoto repozitáře a commitu)
+# a vše se připojí k vydání.
+#
+# Postup: Releases → Draft a new release → tag ve tvaru vX.Y.Z (shodný s verzí v Cargo.toml)
+# → Publish release. Dodatečné sestavení: Actions → Vydání → Run workflow.
+#
+# Program pracuje s kořenovým klíčem, proto se před použitím ověřuje, odkud pochází:
+#   gh attestation verify <balíček> --repo SJFidrmuc/LogicFlow-klice
+#
+# [en] Release of the LogicFlow Keys program: after a Release is published on GitHub the
+# program is built for all platforms, a **GitHub attestation** (a confirmation that the
+# package was built in CI from this repository and commit) is created for every package and
+# for the SHA256SUMS file, and everything is attached to the release.
+#
+# Procedure: Releases → Draft a new release → a tag vX.Y.Z (equal to the version in
+# Cargo.toml) → Publish release. A later rebuild: Actions → Vydání → Run workflow.
+#
+# The program works with the root key, so before use it is verified where it comes from:
+#   gh attestation verify <package> --repo SJFidrmuc/LogicFlow-klice
+name: Vydání
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag existujícího vydání (např. v0.1.0)"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  kontrola:
+    name: Kontrola verze
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: Tag odpovídá verzi v Cargo.toml
+        run: |
+          verze=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v$verze" != "$TAG" ]; then
+            echo "::error::Tag $TAG neodpovídá verzi $verze v Cargo.toml."
+            exit 1
+          fi
+
+  build:
+    name: ${{ matrix.name }}
+    needs: kontrola
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest }
+          - { name: windows-arm64, os: windows-11-arm }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x64, os: macos-15-intel }
+          - { name: linux-x64, os: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - name: Balíček (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "LogicFlow-Klice-$($env:TAG.TrimStart('v'))-${{ matrix.name }}"
+          New-Item -ItemType Directory -Path $name | Out-Null
+          Copy-Item target/release/logicflow-klice.exe, README.md, LICENSE -Destination $name
+          Compress-Archive -Path $name -DestinationPath "$name.zip"
+          "PACKAGE=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Balíček (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          name="LogicFlow-Klice-${TAG#v}-${{ matrix.name }}"
+          mkdir "$name"
+          cp target/release/logicflow-klice README.md LICENSE "$name/"
+          tar -czf "$name.tar.gz" "$name"
+          echo "PACKAGE=$name.tar.gz" >> "$GITHUB_ENV"
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: ${{ env.PACKAGE }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.PACKAGE }}
+          if-no-files-found: error
+
+  raspberry-pi:
+    # Sestavení v Debianu 13 (Trixie), na kterém stojí Raspberry Pi OS.
+    # [en] Built in Debian 13 (Trixie), which Raspberry Pi OS is based on.
+    name: linux-arm64 (Raspberry Pi OS)
+    needs: kontrola
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Nástroje
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git build-essential pkg-config
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - run: cargo build --release
+      - name: Balíček
+        run: |
+          name="LogicFlow-Klice-${TAG#v}-raspberry-pi-arm64"
+          mkdir "$name"
+          cp target/release/logicflow-klice README.md LICENSE "$name/"
+          tar -czf "$name.tar.gz" "$name"
+          echo "PACKAGE=$name.tar.gz" >> "$GITHUB_ENV"
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: ${{ env.PACKAGE }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: raspberry-pi-arm64
+          path: ${{ env.PACKAGE }}
+          if-no-files-found: error
+
+  publish:
+    name: Připojit k vydání
+    needs: [build, raspberry-pi]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Kontrolní součty
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/SHA256SUMS
+      - name: Nahrát k vydání
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "${{ github.repository }}"
